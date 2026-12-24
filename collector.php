@@ -105,8 +105,8 @@ if (!$active && !$ack && $consecOver >= $confirmNeeded) {
         }
     } else {
         // \u0160e vedno nad pragom - vztrajno pro\u017eimo sireno (robustno ob morebitnem resetu ESP)
-        $pdo->prepare("UPDATE alarm_state SET consecutive_over = :co, consecutive_under = 0 WHERE id = 1")
-            ->execute(['co' => $consecOver]);
+        $pdo->prepare("UPDATE alarm_state SET consecutive_over = :co, consecutive_under = :cu WHERE id = 1")
+            ->execute(['co' => $consecOver, 'cu' => $consecUnder]);
         if ($sirenEnabled) {
             airsensor_siren_set($sirenIp, $sirenKey, true);
         }

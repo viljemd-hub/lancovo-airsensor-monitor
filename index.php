@@ -38,6 +38,13 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
         display: none; align-items: center; gap: 10px; font-weight: 600;
     }
     .alarm-banner.show { display: flex; }
+    .airmap-btn {
+        display: block; text-align: center; margin: 16px 0 0;
+        padding: 12px 18px; border-radius: 12px;
+        background: #16a34a; color: #fff; font-weight: 600; font-size: 0.9rem;
+        text-decoration: none;
+    }
+    .airmap-btn:hover { background: #15803d; }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
     .card {
         background: #151b23; border: 1px solid #1f2937; border-radius: 14px;
@@ -75,6 +82,10 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
     <div id="alarmBanner" class="alarm-banner">
         &#9888;&#65039; <span id="alarmText">Kakovost zraka presega nastavljen prag.</span>
     </div>
+
+    <a class="airmap-btn" href="https://mapa-jakosci-powietrza.blebox.eu/en" target="_blank" rel="noopener">
+        &#127757; Glej na globalnem BleBox AirMap
+    </a>
 
     <div class="cards" id="cards">
         <div class="card aql-card">
