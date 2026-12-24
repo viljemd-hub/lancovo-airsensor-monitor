@@ -142,7 +142,7 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
     </div>
 
     <div class="chart-box">
-        <h2>Zgodovina PM2.5 / PM10</h2>
+        <h2>Zgodovina PM1 / PM2.5 / PM10</h2>
         <div class="range-tabs">
             <button data-hours="24" class="active">24 ur</button>
             <button data-hours="168">7 dni</button>
@@ -219,7 +219,7 @@ function drawChart(rows) {
 
     const xs = rows.map(r => r.ts);
     const minX = Math.min(...xs), maxX = Math.max(...xs);
-    const allVals = rows.flatMap(r => [r.pm25 ?? 0, r.pm10 ?? 0]);
+    const allVals = rows.flatMap(r => [r.pm1 ?? 0, r.pm25 ?? 0, r.pm10 ?? 0]);
     const maxY = Math.max(10, ...allVals) * 1.15;
 
     const sx = ts => PAD + (maxX === minX ? 0 : (ts - minX) / (maxX - minX) * (W - 2 * PAD));
@@ -235,10 +235,12 @@ function drawChart(rows) {
         const y = PAD + i * (H - 2 * PAD) / 4;
         svgContent += `<line x1="${PAD}" y1="${y}" x2="${W-PAD}" y2="${y}" stroke="#1f2937" stroke-width="1"/>`;
     }
+    svgContent += `<path d="${pathFor('pm1')}" fill="none" stroke="#a78bfa" stroke-width="2"/>`;
     svgContent += `<path d="${pathFor('pm25')}" fill="none" stroke="#38bdf8" stroke-width="2"/>`;
     svgContent += `<path d="${pathFor('pm10')}" fill="none" stroke="#f59e0b" stroke-width="2"/>`;
-    svgContent += `<text x="${PAD}" y="16" fill="#38bdf8" font-size="12">PM2.5</text>`;
-    svgContent += `<text x="${PAD+60}" y="16" fill="#f59e0b" font-size="12">PM10</text>`;
+    svgContent += `<text x="${PAD}" y="16" fill="#a78bfa" font-size="12">PM1</text>`;
+    svgContent += `<text x="${PAD+40}" y="16" fill="#38bdf8" font-size="12">PM2.5</text>`;
+    svgContent += `<text x="${PAD+100}" y="16" fill="#f59e0b" font-size="12">PM10</text>`;
     svg.innerHTML = svgContent;
 }
 
