@@ -253,7 +253,7 @@ document.querySelectorAll('.range-tabs button').forEach(btn => {
 loadCurrent();
 loadHistory(24);
 setInterval(loadCurrent, 30000);
-setInterval(() => loadHistory(currentHours), 5 * 60000);
+setInterval(() => loadHistory(currentHours), 60000);
 </script>
 </body>
 </html>
