@@ -2,6 +2,8 @@
 
 *([Slovenian notes](NAVODILA.md) also available.)*
 
+![Dashboard screenshot](docs/screenshot.jpg)
+
 A self-hosted dashboard, threshold-based alerting, and admin toolkit built
 around a [BleBox AirSensor](https://blebox.eu/en/) — no cloud account, no
 subscription, your own history, your own rules for when a siren or other
