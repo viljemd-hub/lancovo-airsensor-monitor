@@ -92,6 +92,13 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
     }
     .range-tabs button.active { background: #2563eb; border-color: #2563eb; color: #fff; }
     svg { width: 100%; height: 220px; display: block; }
+    #chart { cursor: crosshair; }
+    .chart-tooltip {
+        position: absolute; display: none; pointer-events: none;
+        background: #0b0f14; border: 1px solid #374151; border-radius: 8px;
+        padding: 6px 10px; font-size: 0.78rem; color: #e5e7eb; white-space: nowrap;
+        z-index: 5;
+    }
     footer { text-align: center; color: #4b5563; font-size: 0.78rem; margin-top: 28px; }
     .updated { text-align: center; color: #6b7280; font-size: 0.78rem; margin-top: 4px; }
 </style>
@@ -164,7 +171,7 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
         </div>
     </div>
 
-    <div class="chart-box">
+    <div class="chart-box" style="position:relative;">
         <h2>Zgodovina PM1 / PM2.5 / PM10</h2>
         <div class="range-tabs">
             <button data-hours="24" class="active">24 ur</button>
@@ -172,6 +179,7 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
             <button data-hours="720">30 dni</button>
         </div>
         <svg id="chart" viewBox="0 0 700 220" preserveAspectRatio="none"></svg>
+        <div id="chartTooltip" class="chart-tooltip"></div>
     </div>
 
     <div class="updated" id="updated"></div>
@@ -257,10 +265,12 @@ async function loadHistory(hours) {
     drawChart(rows);
 }
 
+let chartState = null;
+
 function drawChart(rows) {
     const svg = document.getElementById('chart');
     const W = 700, H = 220, PAD = 28;
-    if (!rows.length) { svg.innerHTML = ''; return; }
+    if (!rows.length) { svg.innerHTML = ''; chartState = null; return; }
 
     const xs = rows.map(r => r.ts);
     const minX = Math.min(...xs), maxX = Math.max(...xs);
@@ -286,8 +296,65 @@ function drawChart(rows) {
     svgContent += `<text x="${PAD}" y="16" fill="#a78bfa" font-size="12">PM1</text>`;
     svgContent += `<text x="${PAD+40}" y="16" fill="#38bdf8" font-size="12">PM2.5</text>`;
     svgContent += `<text x="${PAD+100}" y="16" fill="#f59e0b" font-size="12">PM10</text>`;
+    svgContent += '<g id="hoverLayer"></g>';
     svg.innerHTML = svgContent;
+
+    chartState = { rows, sx, sy, W, H, PAD };
 }
+
+function hideChartHover() {
+    const hoverLayer = document.getElementById('hoverLayer');
+    if (hoverLayer) hoverLayer.innerHTML = '';
+    const tip = document.getElementById('chartTooltip');
+    if (tip) tip.style.display = 'none';
+}
+
+function handleChartHover(clientX, clientY) {
+    if (!chartState) return;
+    const svg = document.getElementById('chart');
+    const rect = svg.getBoundingClientRect();
+    if (clientX < rect.left || clientX > rect.right) { hideChartHover(); return; }
+    const xUser = (clientX - rect.left) * (chartState.W / rect.width);
+
+    let nearest = chartState.rows[0], bestDist = Infinity;
+    for (const r of chartState.rows) {
+        const d = Math.abs(chartState.sx(r.ts) - xUser);
+        if (d < bestDist) { bestDist = d; nearest = r; }
+    }
+
+    const hoverLayer = document.getElementById('hoverLayer');
+    if (!hoverLayer) return;
+    const xPix = chartState.sx(nearest.ts);
+    const colors = { pm1: '#a78bfa', pm25: '#38bdf8', pm10: '#f59e0b' };
+    let html = `<line x1="${xPix}" y1="${chartState.PAD}" x2="${xPix}" y2="${chartState.H - chartState.PAD}" stroke="#4b5563" stroke-width="1" stroke-dasharray="3,3"/>`;
+    for (const key of ['pm1', 'pm25', 'pm10']) {
+        const v = nearest[key];
+        if (v !== null && v !== undefined) {
+            html += `<circle cx="${xPix}" cy="${chartState.sy(v).toFixed(1)}" r="3.5" fill="${colors[key]}" stroke="#0b0f14" stroke-width="1"/>`;
+        }
+    }
+    hoverLayer.innerHTML = html;
+
+    const tip = document.getElementById('chartTooltip');
+    const dt = new Date(nearest.ts * 1000);
+    tip.innerHTML = dt.toLocaleString('sl-SI')
+        + '<br>PM1: ' + (nearest.pm1 ?? '-') + ' &middot; PM2.5: ' + (nearest.pm25 ?? '-') + ' &middot; PM10: ' + (nearest.pm10 ?? '-');
+    tip.style.display = 'block';
+
+    const box = svg.parentElement.getBoundingClientRect();
+    let left = clientX - box.left + 14;
+    if (left + 180 > box.width) { left = clientX - box.left - 190; }
+    tip.style.left = Math.max(4, left) + 'px';
+    tip.style.top = Math.max(4, clientY - box.top - 10) + 'px';
+}
+
+const chartEl = document.getElementById('chart');
+chartEl.addEventListener('mousemove', e => handleChartHover(e.clientX, e.clientY));
+chartEl.addEventListener('mouseleave', hideChartHover);
+chartEl.addEventListener('touchmove', e => {
+    if (e.touches[0]) handleChartHover(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+chartEl.addEventListener('touchend', hideChartHover);
 
 document.querySelectorAll('.range-tabs button').forEach(btn => {
     btn.addEventListener('click', () => {
