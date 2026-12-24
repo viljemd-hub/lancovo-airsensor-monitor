@@ -4,7 +4,16 @@
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/wind.php';
 
+// V spletnem kontekstu zazna naslov sam iz $_SERVER - cron (collector.php) pa
+// tega konteksta nima (tece preko CLI), zato tam vedno pade nazaj na
+// "localhost" in napacno pot. Admin lahko zato nastavi 'public_base_url'
+// (nastavitve), ki ima prednost povsod, ko je izpolnjena.
 function airsensor_base_url(): string {
+    $configured = trim((string) airsensor_get_setting('public_base_url', ''));
+    if ($configured !== '') {
+        return rtrim($configured, '/');
+    }
+
     $scheme = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
     $dir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/');

@@ -117,6 +117,7 @@ function airsensor_init_schema(PDO $pdo): void {
         'public_title'        => 'Lancovo - kakovost zraka',
         'wind_lat'            => '',
         'wind_lon'            => '',
+        'public_base_url'     => '',
     ];
     $stmt = $pdo->prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (:k, :v)");
     foreach ($defaults as $k => $v) {

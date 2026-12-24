@@ -11,7 +11,7 @@ $msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if ($_POST['action'] === 'save_settings') {
         $fields = [
-            'public_title', 'sensor_ip', 'wind_lat', 'wind_lon',
+            'public_title', 'sensor_ip', 'wind_lat', 'wind_lon', 'public_base_url',
             'pm1_threshold', 'pm25_threshold', 'pm10_threshold', 'hysteresis_pct', 'confirm_readings',
             'siren_relay_ip', 'siren_relay_key',
         ];
@@ -126,6 +126,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         <input type="text" name="public_title" value="<?= htmlspecialchars($settings['public_title'] ?? '') ?>">
         <label>IP naslov AirSensor-ja</label>
         <input type="text" name="sensor_ip" value="<?= htmlspecialchars($settings['sensor_ip'] ?? '') ?>">
+        <label>Javni URL dashboarda (za povezave v email obvestilih)</label>
+        <input type="text" name="public_base_url" placeholder="npr. https://apartmamatevz.si/zrak-lancovo" value="<?= htmlspecialchars($settings['public_base_url'] ?? '') ?>">
+        <p class="note">Nujno izpolni to polje - cron (collector.php) nima HTTP konteksta, zato brez tega email povezave kazejo na "localhost".</p>
     </div>
 
     <h2>Veter (Open-Meteo)</h2>
