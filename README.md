@@ -1,82 +1,116 @@
 # Lancovo AirSensor Monitor
 
-Javni dashboard kakovosti zraka (PM1/PM2.5/PM10) za lokacijo Lancovo, z
-admin orodjarno za pragove in zunanjo sireno. Povsem ločen projekt od
-glavnega CM (channel manager) ekosistema — lasten repo, lastna SQLite baza,
-brez odvisnosti od CM podatkov ali kode.
+*([Slovenian notes](NAVODILA.md) also available.)*
 
-## Arhitektura
+A self-hosted dashboard, threshold-based alerting, and admin toolkit built
+around a [BleBox AirSensor](https://blebox.eu/en/) — no cloud account, no
+subscription, your own history, your own rules for when a siren or other
+relay output should fire.
+
+Built for a small local community (Lancovo, Slovenia) dealing with real,
+recurring wood-stove smoke pollution from a neighbor, and shared here as a
+reusable, open-source companion — something anyone with the same device
+and the same problem can stand up for themselves.
+
+## Relationship to BleBox's own AirMap
+
+BleBox already runs a free, global, crowd-sourced map of AirSensor readings
+at **[airmap.blebox.eu](https://airmap.blebox.eu/en)** — if you want your
+own device listed there too, that's a separate opt-in in BleBox's own cloud
+settings, completely independent of this project (the device's local HTTP
+API this project polls keeps working the same either way).
+
+This project exists for everything that global map doesn't give you:
+
+- **Your own history, forever** — a local SQLite database, not subject to
+  whatever retention window BleBox's cloud applies.
+- **Threshold alerting with real automation** — not just a number on a map,
+  but a configurable PM2.5/PM10 threshold that can trigger an external
+  siren/relay and stays on until you acknowledge it or air quality actually
+  recovers.
+- **An embeddable widget** you can drop on any of your own pages (a village
+  site, a community forum, anywhere) with no backend of your own needed.
+- **No account, no cloud dependency** for any of the above.
+
+Both can run side by side on the same physical AirSensor at no conflict —
+BleBox's own cloud reporting (if you enable it) and this project's local
+polling are two independent consumers of the same device.
+
+## Architecture
 
 ```
-BleBox AirSensor (192.168.2.157)
-  lokalni HTTP/JSON API, brez oblaka, brez prijave
+BleBox AirSensor (local LAN, e.g. 192.168.1.50)
+  local HTTP/JSON API — no cloud, no login required
         |
-        v  (cron, vsako minuto)
+        v  (cron, every minute)
 collector.php -> SQLite (data/airsensor.sqlite)
         |                    |
         v                    v
-index.php (javni)     admin/index.php (CM Admin login)
-api/current.php              - pragovi PM2.5/PM10 + histereza
-api/history.php              - ročna potrditev alarma
-widget.js / embed.php        - ročni test sirene
+index.php (public)    admin/index.php (your own auth)
+api/current.php              - PM2.5/PM10 thresholds + hysteresis
+api/history.php              - manual alarm acknowledge
+widget.js / embed.php        - manual siren test
         |
-        v (POST /relay, ko bo rele ožičen)
-ESP8266 + 3V rele -> sirena
+        v (POST /relay, once wired)
+ESP8266 + relay -> siren / other output
 ```
 
-## Zakaj POST, ne GET za rele
+## Setup
 
-Na izrecno uporabnikovo željo: GET URL se lahko sproži po nesreči (predogled
-povezave v brskalniku, proxy/access logi, crawlerji). Glej `esp-firmware/README.md`.
+1. Clone this repo into your web root (e.g. `/var/www/html/airsensor/`).
+2. Point `sensor_ip` (admin panel, or `settings` table default) at your own
+   AirSensor's LAN IP.
+3. Add a cron entry to run `collector.php` once a minute as your web
+   server's user:
+   ```
+   * * * * * www-data /usr/bin/php /path/to/airsensor/collector.php >> /path/to/airsensor/data/collector.log 2>&1
+   ```
+4. Protect `admin/` with your own web server auth (HTTP Basic Auth,
+   or wire it into whatever login your own site already has).
+5. Deny direct web access to `data/` (it holds the SQLite file).
+6. Open `index.php` — the public dashboard — and set your thresholds in
+   `admin/`.
 
-## Alarm logika
+Requires PHP with `pdo_sqlite` and `curl`, nothing else.
 
-- Prag se šteje za preseženega po `confirm_readings` zaporednih meritvah nad
-  pragom (privzeto 2) — prepreči lažni alarm ob enkratnem izstopajočem vzorcu.
-- Sirena tuli, dokler: (a) admin ročno potrdi preko orodjarne (ugasne sireno,
-  a se alarm ne bo ponovno sprožil za isto trajajočo prekoračitev — šele ko
-  vrednost pade pod mejo histereze, se sistem "re-arm-a"), ali (b) vrednost
-  sama pade pod prag minus histereza (`hysteresis_pct`, privzeto 10%) za
-  `confirm_readings` zaporednih meritev.
+## Alarm logic
 
-## Vgradnja na druge strani
+- A threshold counts as crossed after `confirm_readings` consecutive
+  readings above it (default 2) — avoids a false alarm from one noisy
+  sample.
+- The siren stays on until either: (a) an admin acknowledges it (silences
+  it immediately, but won't re-trigger for the *same* ongoing exceedance —
+  only re-arms once the value actually drops below the threshold minus
+  hysteresis), or (b) the value itself drops below that same hysteresis-
+  adjusted level for `confirm_readings` consecutive readings.
 
-Glej dno javnega dashboarda (`index.php`) za generirane snippet-e — JS widget
-(`widget.js`) ali `<iframe>` (`embed.php`). **Widget.js namenoma ne vsebuje
-trdo kodirane domene** — API naslov izpelje iz lastnega `<script src>`, zato
-ob morebitni menjavi domene ni treba spreminjati kode, samo URL v snippetu.
+## Why POST, not GET, for the relay
 
-## Deploy
+The ESP firmware's `/relay` endpoint only accepts `POST`, by design — a
+`GET` URL can fire by accident (a link preview, a proxy/access log replay,
+a crawler), a `POST` with a JSON body can't.
 
-**Pomembna past, ugotovljena 2026-12-24**: ta repo/razvoj živi na GN7, a
-GN7-jev `/etc/hosts` preusmerja `apartmamatevz.si` na `192.168.2.146` (t630)
-— pravi produkcijski strežnik. GN7-jev lasten Apache je nastavljen z istim
-`ServerName`, a ga javnost (in celo GN7 sam) nikoli ne doseže za to domeno.
-**Vsaka sprememba mora biti ročno prekopirana na t630**, enako kot pri drugih
-CM modulih (glej `t630_57_commit_policy` / `a1_gn7_t630_architecture_split`
-projektne opombe za širši kontekst te arhitekture).
+## Embeddable widget
 
-```bash
-rsync -a --exclude 'data/' /var/www/html/cloude/zrak-lancovo/ 192.168.2.146:/tmp/zrak-lancovo-sync/
-ssh 192.168.2.146 "sudo rsync -a /tmp/zrak-lancovo-sync/ /var/www/html/zrak-lancovo/ --exclude data/ \
-    && sudo chown -R server:www-data /var/www/html/zrak-lancovo \
-    && rm -rf /tmp/zrak-lancovo-sync"
-```
+See the bottom of the public dashboard for ready-to-copy snippets — a JS
+widget (`widget.js`) or a plain `<iframe>` (`embed.php`). **`widget.js`
+deliberately has no hardcoded domain** — it derives its own API base from
+its own `<script src>`, so moving the dashboard to a new domain needs no
+code change, just an updated `src` wherever it's embedded. Both are
+clickable through to the full dashboard.
 
-Na t630 pazi: `/etc/apache2/sites-enabled/000-default*.conf` tam NISO
-symlinki na `sites-available` (za razliko od GN7) — vsaka Apache sprememba
-(nov `<Directory>` blok ipd.) mora iti neposredno v `sites-enabled/`.
+## ESP8266 relay firmware
 
-Cron (`/etc/cron.d/airsensor-collector`, teče kot `www-data` vsako minuto)
-in Apache `<Directory>` zaščita za `admin/` (deljena CM Admin prijava,
-`/etc/apache2/cm_admin.htpasswd`) ter `data/` (popoln deny) morata biti
-nastavljena na OBEH straneh (GN7 dev kopija + t630 produkcija).
+See `esp-firmware/` — a reference Arduino sketch for an ESP8266 + relay
+module, exposing the `POST /relay` contract above. Supports multiple named
+outputs (not just a siren) via a simple name→GPIO map, so a second relay is
+a one-line addition. WiFi + a shared secret key are configured through a
+WiFiManager captive portal on first boot.
 
-## Stanje (2026-12-24)
+## Status
 
-- Zajem, javni dashboard, admin orodjarna, widget/embed: **zgrajeno in
-  preverjeno v produkciji na t630**.
-- ESP8266 + 3V rele sirena: uporabnik ima strojno opremo, **še ni ožičena/
-  flashana**. `siren_enabled` je privzeto izklopljen — collector le beleži
-  alarme v dnevnik, brez klica releja, dokler se to ne spremeni v admin
-  orodjarni.
+Collector, public dashboard, admin toolkit, and embeddable widget are
+built and running in production. The siren relay (ESP8266 + relay module)
+is hardware-ready but not yet wired — `siren_enabled` defaults off, so the
+collector only logs threshold crossings until you wire it up and flip
+that on.
