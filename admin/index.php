@@ -11,7 +11,7 @@ $msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if ($_POST['action'] === 'save_settings') {
         $fields = [
-            'public_title', 'sensor_ip',
+            'public_title', 'sensor_ip', 'wind_lat', 'wind_lon',
             'pm1_threshold', 'pm25_threshold', 'pm10_threshold', 'hysteresis_pct', 'confirm_readings',
             'siren_relay_ip', 'siren_relay_key',
         ];
@@ -126,6 +126,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         <input type="text" name="public_title" value="<?= htmlspecialchars($settings['public_title'] ?? '') ?>">
         <label>IP naslov AirSensor-ja</label>
         <input type="text" name="sensor_ip" value="<?= htmlspecialchars($settings['sensor_ip'] ?? '') ?>">
+    </div>
+
+    <h2>Veter (Open-Meteo)</h2>
+    <div class="box">
+        <p class="note">Brezplacen vir podatkov o smeri/hitrosti vetra, brez lastnega senzorja. Pusti prazno, da izklopis prikaz vetra. Koordinate vnesi za lokacijo senzorja (npr. z <a href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps</a> - desni klik na tocko).</p>
+        <div class="row">
+            <div>
+                <label>Zemljepisna sirina (lat)</label>
+                <input type="text" name="wind_lat" placeholder="npr. 46.xxxx" value="<?= htmlspecialchars($settings['wind_lat'] ?? '') ?>">
+            </div>
+            <div>
+                <label>Zemljepisna dolzina (lon)</label>
+                <input type="text" name="wind_lon" placeholder="npr. 15.xxxx" value="<?= htmlspecialchars($settings['wind_lon'] ?? '') ?>">
+            </div>
+        </div>
+        <p class="note">Vir: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Ko bo na voljo lasten anemometer, ga bo mogoce vgraditi vzporedno brez spremembe te nastavitve.</p>
     </div>
 
     <h2>Pragovi alarma</h2>

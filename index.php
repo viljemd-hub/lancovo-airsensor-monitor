@@ -139,6 +139,11 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
             <div class="value" id="pm10Value"><?= $reading['pm10'] ?? '-' ?></div>
             <div class="unit">&micro;g/m&sup3;</div>
         </div>
+        <div class="card" id="windCard" style="<?= empty($reading['wind_source']) ? 'display:none;' : '' ?>">
+            <div class="label">Veter</div>
+            <div class="value" id="windValue">-</div>
+            <div class="unit" id="windUnit">&nbsp;</div>
+        </div>
     </div>
 
     <div class="chart-box">
@@ -172,10 +177,21 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
         Osve\u017ei se vsakih 30s &middot; Apartma Matev\u017e
         <br>
         <span id="viewCounter">&#128065; <?= number_format($views['total'], 0, ',', '.') ?> obiskov skupaj &middot; <?= number_format($views['today'], 0, ',', '.') ?> danes</span>
+        <br>
+        <span id="windAttribution" style="<?= empty($reading['wind_source']) ? 'display:none;' : '' ?>">
+            Podatki o vetru: <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit;">Open-Meteo.com</a>
+        </span>
     </footer>
 </div>
 
 <script>
+function windDirLabel(deg) {
+    if (deg === null || deg === undefined) return '-';
+    const labels = ['S','SSV','SV','VSV','V','VJV','JV','JJV','J','JJZ','JZ','ZJZ','Z','ZSZ','SZ','SSZ'];
+    const idx = Math.round(((deg % 360) + 360) % 360 / 22.5) % 16;
+    return labels[idx];
+}
+
 async function loadCurrent() {
     try {
         const res = await fetch('api/current.php', {cache: 'no-store'});
@@ -192,6 +208,17 @@ async function loadCurrent() {
             document.getElementById('aqlDot').style.background = aqlColors[lvl] || '#9ca3af';
             const dt = new Date(r.ts * 1000);
             document.getElementById('updated').textContent = 'Zadnja meritev: ' + dt.toLocaleString('sl-SI');
+
+            const windCard = document.getElementById('windCard');
+            if (r.wind_source) {
+                windCard.style.display = '';
+                document.getElementById('windValue').textContent = windDirLabel(r.wind_dir) + ' ' + r.wind_speed.toFixed(1);
+                document.getElementById('windUnit').textContent = 'm/s';
+                document.getElementById('windAttribution').style.display = '';
+            } else {
+                windCard.style.display = 'none';
+                document.getElementById('windAttribution').style.display = 'none';
+            }
         }
         const banner = document.getElementById('alarmBanner');
         if (data.alarm && data.alarm.active && !data.alarm.acknowledged) {

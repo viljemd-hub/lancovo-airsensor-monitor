@@ -22,6 +22,18 @@ function airsensor_db(): PDO {
     return $pdo;
 }
 
+// CREATE TABLE IF NOT EXISTS ne doda novih stolpcev na \u017ee obstoje\u010do tabelo -
+// zato stolpce, dodane po prvotni izdaji (npr. veter), dodajamo ro\u010dno in idempotentno.
+function airsensor_add_column_if_missing(PDO $pdo, string $table, string $column, string $type): void {
+    $cols = $pdo->query("PRAGMA table_info({$table})")->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($cols as $c) {
+        if ($c['name'] === $column) {
+            return;
+        }
+    }
+    $pdo->exec("ALTER TABLE {$table} ADD COLUMN {$column} {$type}");
+}
+
 function airsensor_init_schema(PDO $pdo): void {
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS readings (
@@ -35,6 +47,9 @@ function airsensor_init_schema(PDO $pdo): void {
         );
     ");
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_readings_ts ON readings(ts);");
+    airsensor_add_column_if_missing($pdo, 'readings', 'wind_dir', 'REAL');
+    airsensor_add_column_if_missing($pdo, 'readings', 'wind_speed', 'REAL');
+    airsensor_add_column_if_missing($pdo, 'readings', 'wind_source', 'TEXT');
 
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS settings (
@@ -100,6 +115,8 @@ function airsensor_init_schema(PDO $pdo): void {
         'siren_relay_key'     => '',
         'siren_enabled'       => '0',
         'public_title'        => 'Lancovo - kakovost zraka',
+        'wind_lat'            => '',
+        'wind_lon'            => '',
     ];
     $stmt = $pdo->prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (:k, :v)");
     foreach ($defaults as $k => $v) {

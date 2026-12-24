@@ -2,6 +2,7 @@
 // Prijava sosedov na e-po\u0161tna alert obvestila, ko kakovost zraka prese\u017ee nastavljen prag.
 
 require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/wind.php';
 
 function airsensor_base_url(): string {
     $scheme = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
@@ -86,7 +87,7 @@ function airsensor_subscriber_counts(): array {
     ];
 }
 
-function airsensor_notify_subscribers_alarm(string $metric, ?float $value): void {
+function airsensor_notify_subscribers_alarm(string $metric, ?float $value, ?array $wind = null): void {
     $subscribers = airsensor_confirmed_subscribers();
     if (empty($subscribers)) {
         return;
@@ -94,6 +95,9 @@ function airsensor_notify_subscribers_alarm(string $metric, ?float $value): void
 
     $publicUrl = airsensor_base_url() . '/index.php';
     $valueText = $value !== null ? $value . ' \u00b5g/m\u00b3' : 'neznana';
+    $windLine = $wind !== null
+        ? ("Veter ob sprozitvi: " . airsensor_wind_dir_label($wind['dir']) . ' @ ' . round($wind['speed'], 1) . " m/s\n\n")
+        : '';
 
     foreach ($subscribers as $sub) {
         $unsubUrl = airsensor_base_url() . '/unsubscribe.php?token=' . urlencode($sub['token']);
@@ -102,6 +106,7 @@ function airsensor_notify_subscribers_alarm(string $metric, ?float $value): void
             '\u26a0\ufe0f Kakovost zraka na Lancovem presega prag',
             "Kakovost zraka na Lancovem trenutno presega nastavljen prag.\n\n"
             . "Merilo: {$metric} = {$valueText}\n\n"
+            . $windLine
             . "Trenutno stanje: {$publicUrl}\n\n"
             . "---\nOdjava od teh obvestil: {$unsubUrl}"
         );
