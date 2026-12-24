@@ -34,6 +34,7 @@ $stmt->execute([
 ]);
 
 // --- Pragovna logika ---
+$pm1Threshold = (float) ($settings['pm1_threshold'] ?? 20);
 $pm25Threshold = (float) ($settings['pm25_threshold'] ?? 35);
 $pm10Threshold = (float) ($settings['pm10_threshold'] ?? 50);
 $hysteresisPct = (float) ($settings['hysteresis_pct'] ?? 10);
@@ -42,12 +43,15 @@ $sirenEnabled = ($settings['siren_enabled'] ?? '0') === '1';
 $sirenIp = $settings['siren_relay_ip'] ?? '';
 $sirenKey = $settings['siren_relay_key'] ?? '';
 
+$pm1Clear = $pm1Threshold * (1 - $hysteresisPct / 100);
 $pm25Clear = $pm25Threshold * (1 - $hysteresisPct / 100);
 $pm10Clear = $pm10Threshold * (1 - $hysteresisPct / 100);
 
-$overThreshold = ($reading['pm25'] !== null && $reading['pm25'] > $pm25Threshold)
+$overThreshold = ($reading['pm1'] !== null && $reading['pm1'] > $pm1Threshold)
+    || ($reading['pm25'] !== null && $reading['pm25'] > $pm25Threshold)
     || ($reading['pm10'] !== null && $reading['pm10'] > $pm10Threshold);
-$underClear = ($reading['pm25'] === null || $reading['pm25'] <= $pm25Clear)
+$underClear = ($reading['pm1'] === null || $reading['pm1'] <= $pm1Clear)
+    && ($reading['pm25'] === null || $reading['pm25'] <= $pm25Clear)
     && ($reading['pm10'] === null || $reading['pm10'] <= $pm10Clear);
 
 $state = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH_ASSOC);
@@ -79,8 +83,16 @@ function log_alarm_event(PDO $pdo, string $event, ?string $metric, ?float $value
 
 if (!$active && !$ack && $consecOver >= $confirmNeeded) {
     // Nov alarm
-    $metric = ($reading['pm25'] !== null && $reading['pm25'] > $pm25Threshold) ? 'pm2.5' : 'pm10';
-    $value = $metric === 'pm2.5' ? $reading['pm25'] : $reading['pm10'];
+    if ($reading['pm1'] !== null && $reading['pm1'] > $pm1Threshold) {
+        $metric = 'pm1';
+        $value = $reading['pm1'];
+    } elseif ($reading['pm25'] !== null && $reading['pm25'] > $pm25Threshold) {
+        $metric = 'pm2.5';
+        $value = $reading['pm25'];
+    } else {
+        $metric = 'pm10';
+        $value = $reading['pm10'];
+    }
 
     $pdo->prepare("
         UPDATE alarm_state SET active = 1, triggered_at = :ts, trigger_metric = :m,

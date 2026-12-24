@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if ($_POST['action'] === 'save_settings') {
         $fields = [
             'public_title', 'sensor_ip',
-            'pm25_threshold', 'pm10_threshold', 'hysteresis_pct', 'confirm_readings',
+            'pm1_threshold', 'pm25_threshold', 'pm10_threshold', 'hysteresis_pct', 'confirm_readings',
             'siren_relay_ip', 'siren_relay_key',
         ];
         foreach ($fields as $f) {
@@ -131,6 +131,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     <h2>Pragovi alarma</h2>
     <div class="box">
         <div class="row">
+            <div>
+                <label>PM1 prag (&micro;g/m&sup3;)</label>
+                <input type="number" step="0.1" name="pm1_threshold" value="<?= htmlspecialchars($settings['pm1_threshold'] ?? '') ?>">
+            </div>
             <div>
                 <label>PM2.5 prag (&micro;g/m&sup3;)</label>
                 <input type="number" step="0.1" name="pm25_threshold" value="<?= htmlspecialchars($settings['pm25_threshold'] ?? '') ?>">

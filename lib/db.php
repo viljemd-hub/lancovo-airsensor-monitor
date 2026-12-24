@@ -90,6 +90,7 @@ function airsensor_init_schema(PDO $pdo): void {
     ");
 
     $defaults = [
+        'pm1_threshold'       => '20',
         'pm25_threshold'      => '35',
         'pm10_threshold'      => '50',
         'hysteresis_pct'      => '10',
