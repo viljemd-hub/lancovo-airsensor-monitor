@@ -3,6 +3,7 @@ require_once __DIR__ . '/lib/db.php';
 require_once __DIR__ . '/lib/counter.php';
 require_once __DIR__ . '/lib/aql.php';
 require_once __DIR__ . '/lib/subscribers.php';
+require_once __DIR__ . '/lib/wind.php';
 
 airsensor_record_view();
 $views = airsensor_view_counts();
@@ -73,6 +74,8 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
     .card .value { font-size: 2rem; font-weight: 700; margin-top: 6px; }
     .card .unit { font-size: 0.85rem; color: #6b7280; }
     .aql-card { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 14px; }
+    .wind-card { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .wind-card .unit { font-size: 0.95rem; color: #d1d5db; font-weight: 600; }
     .aql-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
     .aql-card .value { font-size: 1.3rem; }
     .chart-box {
@@ -139,10 +142,23 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
             <div class="value" id="pm10Value"><?= $reading['pm10'] ?? '-' ?></div>
             <div class="unit">&micro;g/m&sup3;</div>
         </div>
-        <div class="card" id="windCard" style="<?= empty($reading['wind_source']) ? 'display:none;' : '' ?>">
+        <div class="card wind-card" id="windCard" style="<?= empty($reading['wind_source']) ? 'display:none;' : '' ?>">
             <div class="label">Veter</div>
-            <div class="value" id="windValue">-</div>
-            <div class="unit" id="windUnit">&nbsp;</div>
+            <svg class="wind-compass" viewBox="0 0 100 100" width="84" height="84">
+                <circle cx="50" cy="50" r="44" fill="none" stroke="#374151" stroke-width="2"/>
+                <circle cx="50" cy="50" r="3" fill="#374151"/>
+                <text x="50" y="13" text-anchor="middle" fill="#9ca3af" font-size="11" font-weight="600">S</text>
+                <text x="90" y="54" text-anchor="middle" fill="#9ca3af" font-size="11" font-weight="600">V</text>
+                <text x="50" y="96" text-anchor="middle" fill="#9ca3af" font-size="11" font-weight="600">J</text>
+                <text x="10" y="54" text-anchor="middle" fill="#9ca3af" font-size="11" font-weight="600">Z</text>
+                <g id="windArrow" style="transform-origin:50px 50px;transition:transform .4s;<?= isset($reading['wind_dir']) && $reading['wind_dir'] !== null ? 'transform:rotate(' . (float) $reading['wind_dir'] . 'deg);' : '' ?>">
+                    <line x1="50" y1="50" x2="50" y2="20" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                    <polygon points="50,14 44,26 56,26" fill="#38bdf8"/>
+                </g>
+            </svg>
+            <div class="unit" id="windUnit"><?= !empty($reading['wind_source'])
+                ? htmlspecialchars(airsensor_wind_dir_label((float) $reading['wind_dir']) . ' ' . "\u{B7}" . ' ' . round((float) $reading['wind_speed'], 1) . ' m/s')
+                : '&nbsp;' ?></div>
         </div>
     </div>
 
@@ -212,8 +228,8 @@ async function loadCurrent() {
             const windCard = document.getElementById('windCard');
             if (r.wind_source) {
                 windCard.style.display = '';
-                document.getElementById('windValue').textContent = windDirLabel(r.wind_dir) + ' ' + r.wind_speed.toFixed(1);
-                document.getElementById('windUnit').textContent = 'm/s';
+                document.getElementById('windArrow').style.transform = 'rotate(' + r.wind_dir + 'deg)';
+                document.getElementById('windUnit').textContent = windDirLabel(r.wind_dir) + ' \u00b7 ' + r.wind_speed.toFixed(1) + ' m/s';
                 document.getElementById('windAttribution').style.display = '';
             } else {
                 windCard.style.display = 'none';
