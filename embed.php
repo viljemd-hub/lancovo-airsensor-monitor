@@ -3,21 +3,12 @@
 // Uporaba: <iframe src="https://TRENUTNA-DOMENA/zrak-lancovo/embed.php"
 //                   style="border:0;width:280px;height:110px"></iframe>
 require_once __DIR__ . '/lib/db.php';
+require_once __DIR__ . '/lib/aql.php';
 
 $pdo = airsensor_db();
 $reading = $pdo->query("SELECT * FROM readings ORDER BY ts DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
 $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH_ASSOC);
 
-function aql_label(?int $level): string {
-    return match ($level) {
-        1 => 'Odlično', 2 => 'Dobro', 3 => 'Zmerno', 4 => 'Slabo', default => 'Ni podatka',
-    };
-}
-function aql_color(?int $level): string {
-    return match ($level) {
-        1 => '#22c55e', 2 => '#84cc16', 3 => '#f59e0b', 4 => '#ef4444', default => '#9ca3af',
-    };
-}
 $active = (bool) ($alarm['active'] ?? false) && empty($alarm['acknowledged_at']);
 ?>
 <!DOCTYPE html>

@@ -37,8 +37,8 @@
 
     var refreshSec = parseInt(thisScript.getAttribute('data-refresh') || '30', 10);
 
-    var AQL_LABEL = { 1: 'Odlično', 2: 'Dobro', 3: 'Zmerno', 4: 'Slabo' };
-    var AQL_COLOR = { 1: '#22c55e', 2: '#84cc16', 3: '#f59e0b', 4: '#ef4444' };
+    var AQL_LABEL = { 1: 'Odlično', 2: 'Dobro', 3: 'Zmerno', 4: 'Zadovoljivo', 5: 'Slabo', 6: 'Zelo slabo' };
+    var AQL_COLOR = { 1: '#22c55e', 2: '#84cc16', 3: '#eab308', 4: '#f59e0b', 5: '#ef4444', 6: '#991b1b' };
 
     var root = document.createElement('a');
     root.className = 'lancovo-zrak-widget';

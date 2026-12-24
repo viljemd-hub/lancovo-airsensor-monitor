@@ -55,6 +55,34 @@ widget.js / embed.php        - manual siren test
 ESP8266 + relay -> siren / other output
 ```
 
+## BleBox API reference
+
+Built against the device's actual local responses, then cross-checked
+against BleBox's official OpenAPI spec for this device type
+([technical.blebox.eu/openapi_airsensor](https://technical.blebox.eu/openapi_airsensor/openAPI_airSensor_20200831.html)).
+A few corrections/clarifications that came out of that cross-check:
+
+- `airQualityLevel` has **6** levels (Polish GIOŚ scale), not 4 as an
+  earlier version of this code assumed: 1 Very Good, 2 Good, 3 Moderate,
+  4 Sufficient, 5 Bad, 6 Very Bad — `lib/aql.php` is the single source of
+  truth for the label/color mapping, used by the dashboard, embed page,
+  and widget alike.
+- Per-metric `qualityLevel` thresholds the device itself uses: Very Good
+  PM10<20/PM2.5<13, Good PM10<50/PM2.5<35, Moderate PM10<80/PM2.5<55,
+  Sufficient PM10<110/PM2.5<75, Bad PM10<150/PM2.5<110, else Very Bad.
+  This project's own default alert thresholds (PM2.5 35, PM10 50) line up
+  with the Good/Moderate boundary.
+- `/s/kick` forces an immediate measurement (not used here — the device
+  free-runs continuously in active mode already).
+- `/api/settings/set` can set `air.mountingPlace` (0=outside, shown on
+  BleBox's own public map; 1=indoor, not shown) and
+  `sensorApi.makeGeolocationCoarse` — this is the actual mechanism behind
+  opting a device into BleBox's global air-quality map, independent of
+  anything in this project.
+- No device-side "call another device on threshold" automation is exposed
+  for this device type in the spec — confirms the threshold/siren logic
+  needed to be built here rather than relying on the sensor itself.
+
 ## Setup
 
 1. Clone this repo into your web root (e.g. `/var/www/html/airsensor/`).
