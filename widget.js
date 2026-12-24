@@ -40,13 +40,16 @@
     var AQL_LABEL = { 1: 'Odlično', 2: 'Dobro', 3: 'Zmerno', 4: 'Slabo' };
     var AQL_COLOR = { 1: '#22c55e', 2: '#84cc16', 3: '#f59e0b', 4: '#ef4444' };
 
-    var root = document.createElement('div');
+    var root = document.createElement('a');
     root.className = 'lancovo-zrak-widget';
+    root.href = apiBase; // vodi na javni dashboard (ista baza kot API)
+    root.target = '_blank';
+    root.rel = 'noopener';
     root.style.cssText =
         'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;' +
         'display:inline-flex;align-items:center;gap:10px;padding:10px 14px;' +
         'border-radius:10px;background:#151b23;color:#e5e7eb;border:1px solid #1f2937;' +
-        'font-size:13px;line-height:1.3;';
+        'font-size:13px;line-height:1.3;text-decoration:none;cursor:pointer;';
     root.innerHTML =
         '<span class="lzw-dot" style="width:10px;height:10px;border-radius:50%;flex-shrink:0;background:#9ca3af"></span>' +
         '<span class="lzw-text">Nalagam kakovost zraka ...</span>';

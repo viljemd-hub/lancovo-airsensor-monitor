@@ -35,16 +35,19 @@ $active = (bool) ($alarm['active'] ?? false) && empty($alarm['acknowledged_at'])
     }
     .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; background:<?= aql_color($reading['air_quality_level'] ?? null) ?>; }
     strong { font-size:14px; }
+    a { color:inherit; text-decoration:none; display:flex; align-items:center; gap:10px; width:100%; height:100%; }
 </style>
 </head>
 <body>
-    <span class="dot"></span>
-    <span>
-        <strong><?= htmlspecialchars(aql_label($reading['air_quality_level'] ?? null)) ?></strong>
-        &middot; PM2.5: <?= $reading['pm25'] ?? '-' ?>
-        &middot; PM10: <?= $reading['pm10'] ?? '-' ?> µg/m&sup3;
-        <?php if ($active): ?><span style="color:#fca5a5">&#9888; alarm</span><?php endif; ?>
-    </span>
+    <a href="index.php" target="_blank" rel="noopener">
+        <span class="dot"></span>
+        <span>
+            <strong><?= htmlspecialchars(aql_label($reading['air_quality_level'] ?? null)) ?></strong>
+            &middot; PM2.5: <?= $reading['pm25'] ?? '-' ?>
+            &middot; PM10: <?= $reading['pm10'] ?? '-' ?> µg/m&sup3;
+            <?php if ($active): ?><span style="color:#fca5a5">&#9888; alarm</span><?php endif; ?>
+        </span>
+    </a>
     <script>setTimeout(function(){ location.reload(); }, 30000);</script>
 </body>
 </html>

@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/lib/db.php';
+require_once __DIR__ . '/lib/counter.php';
+
+airsensor_record_view();
+$views = airsensor_view_counts();
 
 $settings = airsensor_all_settings();
 $title = htmlspecialchars($settings['public_title'] ?? 'Lancovo - kakovost zraka');
@@ -138,7 +142,11 @@ function aql_color(?int $level): string {
         style="border:0;width:280px;height:60px"&gt;&lt;/iframe&gt;</pre>
     </div>
 
-    <footer>Osve\u017ei se vsakih 30s &middot; Apartma Matev\u017e</footer>
+    <footer>
+        Osve\u017ei se vsakih 30s &middot; Apartma Matev\u017e
+        <br>
+        <span id="viewCounter">&#128065; <?= number_format($views['total'], 0, ',', '.') ?> obiskov skupaj &middot; <?= number_format($views['today'], 0, ',', '.') ?> danes</span>
+    </footer>
 </div>
 
 <script>

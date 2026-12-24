@@ -69,6 +69,16 @@ function airsensor_init_schema(PDO $pdo): void {
         );
     ");
 
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS page_views (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ts INTEGER NOT NULL,
+            ip TEXT,
+            day TEXT NOT NULL
+        );
+    ");
+    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_page_views_day ON page_views(day);");
+
     $defaults = [
         'pm25_threshold'      => '35',
         'pm10_threshold'      => '50',
