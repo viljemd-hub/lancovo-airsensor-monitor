@@ -69,11 +69,13 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
     .card {
         background: #151b23; border: 1px solid #1f2937; border-radius: 14px;
         padding: 18px; text-align: center;
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        min-height: 150px;
     }
-    .card .label { font-size: 0.78rem; color: #9ca3af; text-transform: uppercase; letter-spacing: .05em; }
-    .card .value { font-size: 2rem; font-weight: 700; margin-top: 6px; }
-    .card .unit { font-size: 0.85rem; color: #6b7280; }
-    .aql-card { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 14px; }
+    .card .label { font-size: 0.88rem; color: #9ca3af; text-transform: uppercase; letter-spacing: .05em; }
+    .card .value { font-size: 2.1rem; font-weight: 700; margin-top: 8px; }
+    .card .unit { font-size: 0.9rem; color: #6b7280; margin-top: 2px; }
+    .aql-card { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: auto; }
     .wind-card { display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .wind-card .unit { font-size: 0.95rem; color: #d1d5db; font-weight: 600; }
     .aql-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
