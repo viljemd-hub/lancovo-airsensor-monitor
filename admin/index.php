@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/../lib/subscribers.php';
 
 $pdo = airsensor_db();
 $settings = airsensor_all_settings();
@@ -98,6 +99,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         <?php else: ?>
             <p>Ni aktivnega alarma.</p>
         <?php endif; ?>
+    </div>
+
+    <div class="box">
+        <h2 style="margin-top:0;border:0;">Naro\u010dniki na alert e-po\u0161to</h2>
+        <?php $subCounts = airsensor_subscriber_counts(); ?>
+        <p><?= $subCounts['active'] ?> potrjenih, <?= $subCounts['pending'] ?> \u010daka na potrditev.</p>
     </div>
 
     <div class="box">

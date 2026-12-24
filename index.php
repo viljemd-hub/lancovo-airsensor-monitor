@@ -2,6 +2,7 @@
 require_once __DIR__ . '/lib/db.php';
 require_once __DIR__ . '/lib/counter.php';
 require_once __DIR__ . '/lib/aql.php';
+require_once __DIR__ . '/lib/subscribers.php';
 
 airsensor_record_view();
 $views = airsensor_view_counts();
@@ -45,6 +46,24 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
         text-decoration: none;
     }
     .airmap-btn:hover { background: #15803d; }
+    .subscribe-box {
+        margin: 16px 0 0; padding: 14px 16px; border-radius: 12px;
+        background: #151b23; border: 1px solid #1f2937;
+    }
+    .subscribe-box p { margin: 0 0 10px; color: #9ca3af; font-size: 0.85rem; }
+    .subscribe-form { display: flex; gap: 8px; flex-wrap: wrap; }
+    .subscribe-form input[type="email"] {
+        flex: 1 1 200px; min-width: 0; padding: 9px 12px; border-radius: 8px;
+        border: 1px solid #374151; background: #0b0f14; color: #e5e7eb; font-size: 0.9rem;
+    }
+    .subscribe-form button {
+        padding: 9px 16px; border-radius: 8px; border: none;
+        background: #2563eb; color: #fff; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    }
+    .subscribe-form button:hover { background: #1d4ed8; }
+    .subscribe-msg { margin-top: 10px; font-size: 0.85rem; }
+    .subscribe-msg.ok { color: #86efac; }
+    .subscribe-msg.err { color: #fca5a5; }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
     .card {
         background: #151b23; border: 1px solid #1f2937; border-radius: 14px;
@@ -86,6 +105,19 @@ $alarm = $pdo->query("SELECT * FROM alarm_state WHERE id = 1")->fetch(PDO::FETCH
     <a class="airmap-btn" href="https://mapa-jakosci-powietrza.blebox.eu/en" target="_blank" rel="noopener">
         &#127757; Glej na globalnem BleBox AirMap
     </a>
+
+    <div class="subscribe-box">
+        <p>&#128231; Vas zanima, kdaj dihate preve&#269; onesna&#382;en zrak? Prijavite se na alert obvestila po e-po&#353;ti.</p>
+        <form class="subscribe-form" action="subscribe.php" method="post">
+            <input type="email" name="email" placeholder="vas.email@primer.si" required>
+            <button type="submit">Prijavi me</button>
+        </form>
+        <?php if (isset($_GET['subscribed'])): ?>
+            <div class="subscribe-msg ok">Hvala! Preverite e-po&#353;to in potrdite prijavo.</div>
+        <?php elseif (isset($_GET['suberror'])): ?>
+            <div class="subscribe-msg err"><?= htmlspecialchars($_GET['suberror']) ?></div>
+        <?php endif; ?>
+    </div>
 
     <div class="cards" id="cards">
         <div class="card aql-card">

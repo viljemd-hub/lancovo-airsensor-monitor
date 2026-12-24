@@ -10,15 +10,14 @@ function airsensor_db(): PDO {
         return $pdo;
     }
 
-    $isNew = !file_exists(AIRSENSOR_DB_PATH);
     $pdo = new PDO('sqlite:' . AIRSENSOR_DB_PATH);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->exec('PRAGMA journal_mode=WAL');
     $pdo->exec('PRAGMA busy_timeout=5000');
 
-    if ($isNew) {
-        airsensor_init_schema($pdo);
-    }
+    // Vse spodnje je idempotentno (IF NOT EXISTS / OR IGNORE), zato varno kli\u010demo ob vsaki povezavi -
+    // tako nove tabele/nastavitve pridejo tudi na \u017ee obstoje\u010do podatkovno bazo brez ro\u010dne migracije.
+    airsensor_init_schema($pdo);
 
     return $pdo;
 }
@@ -78,6 +77,17 @@ function airsensor_init_schema(PDO $pdo): void {
         );
     ");
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_page_views_day ON page_views(day);");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS subscribers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT NOT NULL UNIQUE,
+            token TEXT NOT NULL UNIQUE,
+            confirmed INTEGER NOT NULL DEFAULT 0,
+            unsubscribed INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL
+        );
+    ");
 
     $defaults = [
         'pm25_threshold'      => '35',

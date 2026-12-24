@@ -6,6 +6,7 @@
 require_once __DIR__ . '/lib/db.php';
 require_once __DIR__ . '/lib/sensor.php';
 require_once __DIR__ . '/lib/siren.php';
+require_once __DIR__ . '/lib/subscribers.php';
 
 $pdo = airsensor_db();
 $settings = airsensor_all_settings();
@@ -92,6 +93,8 @@ if (!$active && !$ack && $consecOver >= $confirmNeeded) {
     if ($sirenEnabled) {
         airsensor_siren_set($sirenIp, $sirenKey, true);
     }
+
+    airsensor_notify_subscribers_alarm($metric, $value);
 } elseif ($active && !$ack) {
     // Alarm \u017ee aktiven in ni\u010d potrjen - ali se je umiril sam, ali \u0161e vedno tuli
     if ($consecUnder >= $confirmNeeded) {
